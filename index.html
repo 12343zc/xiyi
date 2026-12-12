@@ -110,6 +110,16 @@ header{position:relative}
 .read details,.course details,.read p,.course p,#result p{font-size:var(--size);font-weight:var(--weight);line-height:var(--leading)}
 h1,.course h2{font-family:var(--reading)}
 @media(max-width:380px){#palette{margin-left:6px;font-size:13px;padding:8px}#count{font-size:11px;gap:4px}}
+ 
+.position{margin:0 0 22px;border-bottom:var(--rule);padding-bottom:18px}
+.position details{border:none}.position summary{padding:0 0 12px;color:var(--tone)}
+.position p{margin:10px 0 3px}.position strong,.trend{color:var(--tone)}
+.position small,.cap,.trend{display:block;font:13px/1.6 system-ui}
+.filter,.pair,.family{display:flex;gap:8px}.filter select{flex-shrink:0}.filter input{min-width:0}
+.pair button,.family button{flex:1;background:var(--mist);padding:8px 2px;font:15px/1.6 system-ui}
+.family{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.family .here{background:var(--wash);color:var(--tone);outline:1px solid var(--tone)}
+.cap{margin:8px 0 3px}.sheet{align-items:start}
+@media(min-width:821px) and (min-height:550px){.scene{position:sticky;top:12px}}
 </style><header><b>见爻</b><small id=count></small><button id="palette" aria-controls="colors" aria-expanded="false" onclick="toggleColors(colors.hidden)">阅读设置</button><section id="colors" aria-label="阅读主题" hidden><section class=tabs><button id=typeTab class=active onclick="showType(true)">字体</button><button id=colorTab onclick="showType(false)">主题</button></section>
 <form id=fonts oninput="typography()" onsubmit="return false">
 <section id=sampleText>天行健，君子以自强不息。</section>
@@ -635,7 +645,7 @@ let d=D[s.i],g=book[s.i],n=notes[s.i],line=k>=0,real=line&&k<6,y=d.v>>k&1,next=D
 let title=j=>g.yao_ci[j].slice(0,2)
 box.innerHTML=`<div class=sheet><section class=scene><div class=name><div class=num>第 ${s.i+1} 卦</div><h1>${d.f}</h1><small>${d.p}</small></div><div class=lines>${[5,4,3,2,1,0].map(j=>`<button class="${j==k?'active':''}" onclick="learn(${j})"><i class="${d.v>>j&1?'':'y'}"></i>${title(j)}</button>`).join('')}<aside>${B[d.u]}为${T[d.u]}</aside><aside>${B[d.l]}为${T[d.l]}</aside></div><small>从下往上，点选一爻细读</small></section>
 <section class=read><div class=tabs><button class="${line?'':'active'}" onclick="learn()">全卦</button><button class="${real?'active':''}" onclick="learn(0)">${real?title(k):'逐爻'}</button>${s.i<2?`<button class="${k==6?'active':''}" onclick="learn(6)">${title(6)}</button>`:''}</div>
-<label>${line?'爻辞':'卦辞'}</label><blockquote>${line?g.yao_ci[k]:g.gua_ci}</blockquote>${line?'':'<p>'+d.h+'。</p>'}<hr>
+${line?'':overview(s.i)}<label>${line?'爻辞':'卦辞'}</label><blockquote>${line?g.yao_ci[k]:g.gua_ci}</blockquote>${line?'':'<p>'+d.h+'。</p>'}<hr>
 <label>${line?'小象':'大象'}</label><blockquote>${line?g.xiao_xiang[k]:g.da_xiang}</blockquote>
 <p>${line?'<strong>爻象合读</strong>　'+n[k+1]+'。':''}</p><p>${real?`${title(k)}是${k<3?'下':'上'}卦的${['最下','中间','最上'][k%3]}爻，${y?'阳爻':'阴爻'}居${k%2?'偶':'奇'}位，${y==k%2?'不得位':'得位'}${k%3==1?'，又居中':''}。与${title((k+3)%6)}${(d.v>>((k+3)%6)&1)==y?'同为'+(y?'阳':'阴')+'爻，不相应':'阴阳相应'}`:line?'这是六爻之外的总说':n[0]}。</p>
 ${real?`<button class=link onclick="go(0,${next})">只变${title(k)} → ${D[next].f}</button>`:line?'':`<button class=link onclick="learn(0)">从${title(0)}开始读</button>`}
@@ -655,9 +665,96 @@ menu.innerHTML=['学卦','卦表','测验','错题 '+s.wrong.length,'基础课']
 let d=D[s.i],yes=s.known.includes(s.i)
 if(m===4)school();else if(!m)learn()
 else if(m==2)quiz(false)
-else{box.innerHTML=(m==1?'<input placeholder="搜卦名、序号或组合，如 水雷" oninput="query=this.value.trim();list()">':s.wrong.length?'<button class=on onclick="quiz(true)">重练错题 · 答对后移出</button>':'<article><p>还没有错题</p><button class=on onclick="go(2)">开始测验</button></article>')+'<div class=grid id=cards></div>';if(m==1)box.querySelector('input').value=query;list()}}
-function list(){cards.innerHTML=D.map((d,i)=>(mode==3?s.wrong.includes(i):d.f.includes(query)||String(i+1)==query)?`<button onclick="go(0,${i})"><small>${i+1} ${s.known.includes(i)?'✓':''}</small>${fig(d.v)}${d.f}</button>`:'').join('')||(mode==1?'没有匹配的卦':'')}
-function mark(){let a=s.known;a.includes(s.i)?a.splice(a.indexOf(s.i),1):a.push(s.i);go(0)}
+else{box.innerHTML=(m==1?filters():s.wrong.length?'<button class=on onclick="quiz(true)">重练错题 · 答对后移出</button>':'<article><p>还没有错题</p><button class=on onclick="go(2)">开始测验</button></article>')+'<div class=grid id=cards></div>';if(m==1)box.querySelector('input').value=query;list()}}
+const trends=`偏吉 守正而行，进取有利
+守正吉 顺势而行，安于正道则吉
+先难后通 初创不宜冒进，先建立秩序
+有条件可通 主动求教有益，反复试问则失其诚
+守正吉 以诚信等待，时机到来可涉险
+中吉终凶 争端宜中途止息，争到底则凶
+有条件吉 由老成持重者主持，守正可吉
+偏吉 亲比贵在诚信持久，迟来者凶
+可通 云密而雨未落，宜先积蓄
+谨慎可通 如履虎尾，谨慎才得通行
+偏吉 小往大来，上下相通
+不利 闭塞难行，君子守正也会受阻
+偏吉 开阔地与人相合，利于共渡难关
+偏吉 卦辞称元亨，整体通达
+偏吉 谦逊能通，君子能善终
+有利 利于建立秩序、组织众人
+守正有利 随时而动，守正无咎
+先难后通 整治积弊可通，事前事后都要审察
+先吉后警 当下可进，到八月有凶的警示
+宜慎重 以祭礼为象，重在诚敬
+可通 咬开阻隔方能通，利于审理案件
+小利 文饰有助于通达，前行之利有限
+不利 剥落之时，不宜贸然前往
+偏吉 回归正轨，出入无碍，利于前行
+守正有利 动机不正会有灾，不利前往
+偏吉 守正蓄力，利于走出去担当
+守正吉 看清养谁，也要看自己靠什么生活
+有险可通 栋梁已弯，承压之下仍宜有所行动
+有险可通 重险之中，心有诚信才有出路
+守正有利 守正可通，涵养柔顺之德则吉
+偏吉 感应以守正为宜，卦辞以婚配言吉
+偏吉 持久守正有利，可以前行
+宜退守 适时退避可通，小事宜守正
+守正有利 力量强盛时，尤其要守正
+偏吉 以赐马和多次接见象征受到礼遇
+艰中宜守 光明受损，艰难中宜守正
+守正有利 卦辞从家中女子的守正说起
+小事吉 分歧之时，先在小事上求合
+有阻可解 西南有利、东北不利，宜求贤者相助
+因时而吉 无事宜回返，有事宜早行
+有条件吉 诚信守正有利，礼薄也可表诚
+偏吉 有利于前往，也利于共渡难关
+有险宜慎 公开说明危险，先从自身做起
+宜谨慎 卦辞以婚配示警，遇合之初需审慎
+守正有利 聚众宜见贤者，守正才有利
+偏吉 适合求见贤者，向南而行有利
+困中可通 大人守正则吉，单靠言语难取信
+有险宜慎 井能长期供养，临近汲水却打破瓶子则凶
+有条件吉 变革取得信任，守正可消除悔意
+偏吉 卦辞言吉与亨，整体有利
+先惊后安 雷声虽惊人，能稳住手中的祭器则可通
+无咎 知道停在哪里，便可无过
+守正吉 借婚嫁说明循序而进有利
+前行不利 卦辞称征凶，贸然前往无所利
+可通 丰盛之时宜如日中，保持明察
+小有亨通 在外做客，守正则吉
+小有亨通 柔顺渐入，利于前往和求见贤者
+守正有利 和悦可以通达，仍要守正
+可通 离散时重新凝聚，利于涉险守正
+有条件可通 节制可通，过分苛苦难以持守
+守正有利 诚信能感通，利于共渡险阻
+小事吉 宜做小事，宜下不宜上
+初吉终乱 开始顺利，末尾有乱局之警
+有险可通 小狐将渡却湿尾，最后几步仍须谨慎`.split('\n').map(x=>x.split(' '))
+const ranks=['本宫卦','一世卦','二世卦','三世卦','四世卦','五世卦','游魂卦','归魂卦']
+const houses=Array.from(B,(b,p)=>[0,1,3,7,15,31,23,16].map((mask,r)=>{
+ const i=D.findIndex(d=>d.v===((p*9)^mask)),shi=[5,0,1,2,3,4,3,2][r]
+ Object.assign(D[i],{house:b+'宫',element:'土木水金土火木金'[p],rank:ranks[r],shi,ying:(shi+3)%6,p,r})
+ return i
+}))
+function overview(i){
+ const d=D[i],g=book[i], [t,h]=trends[i]
+ return `<div class=position><details><summary>${d.house}属${d.element}　${d.rank}　宫内第 ${d.r+1} 卦</summary>
+ <p>京房八宫以八个纯卦各领一宫。这里按宫内次序排列，页首的第 ${i+1} 卦是《周易》通行本卦序。</p>
+ <div class=family>${houses[d.p].map(j=>`<button class="${i===j?'here':''}" onclick="go(0,${j})">${D[j].n}<small>${D[j].rank}</small></button>`).join('')}</div>
+ <p>本宫卦从初爻起依次变到五爻，得到一至五世卦。再把第四爻变回，得游魂卦。最后把下卦复原，得归魂卦。</p>
+ <p>世爻代表主体，应爻代表对应一方，两者相隔三位。此处按八宫定世应，与爻位分析中的阴阳相应是两个概念。</p></details>
+ <div class=pair><button onclick="learn(${d.shi})">世爻　${g.yao_ci[d.shi].slice(0,2)}</button><button onclick="learn(${d.ying})">应爻　${g.yao_ci[d.ying].slice(0,2)}</button></div>
+ <p><strong>卦辞倾向 · ${t}</strong>　${h}。</p><small>据卦辞概括，具体看各爻，不能据此预测结果。</small></div>`
+}
+let palaceFilter=''
+function filters(){return `<div class=filter><input placeholder="搜卦名、序号或宫名" oninput="query=this.value.trim();list()"><select aria-label="按八宫筛选" onchange="palaceFilter=this.value;list()"><option value="">全部八宫</option>${Array.from(B,b=>`<option ${palaceFilter===b+'宫'?'selected':''}>${b}宫</option>`).join('')}</select></div>`}
+function list(){
+ const ids=mode===1&&palaceFilter?houses[B.indexOf(palaceFilter[0])]:D.map((_,i)=>i)
+ cards.innerHTML=ids.map(i=>{
+ const d=D[i]
+ return (mode===3?s.wrong.includes(i):[d.f,d.house,d.rank].some(x=>x.includes(query))||String(i+1)===query)?`<button onclick="go(0,${i})"><small>${i+1} ${s.known.includes(i)?'✓':''}</small>${fig(d.v)}${d.f}<small class=cap>${d.house} · ${d.rank}</small><small class=trend>${trends[i][0]}</small></button>`:''
+ }).join('')||(mode===1?'没有匹配的卦':'')
+}
 function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function quiz(r){review=r;let all=D.map((_,i)=>i),pool=r?s.wrong:all;if(!pool.length)return go(3)
 q=pick(pool.length>1?pool.filter(i=>i!=q):pool);let a=[q];while(a.length<4)a.push(pick(all.filter(i=>!a.includes(i))))
